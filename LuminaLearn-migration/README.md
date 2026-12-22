@@ -8,6 +8,8 @@ The Vite React frontend contains email sign-in, signup, Google OAuth, password r
 
 ## Local setup
 
+Use Node.js 24.x and npm for local development, CI, and production builds.
+
 1. Copy `apps/frontend/.env.example` to `apps/frontend/.env` and set the Supabase project URL, publishable key, and `VITE_API_URL=http://localhost:4000`.
 2. Copy `apps/backend/.env.example` to `apps/backend/.env`, set the same Supabase URL and publishable key, and use `FRONTEND_ORIGIN=http://localhost:5173`.
 3. Run `npm ci` at this repo root.
