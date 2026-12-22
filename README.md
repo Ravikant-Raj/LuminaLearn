@@ -34,7 +34,7 @@ flowchart LR
 ```text
 .
 ├── .github/workflows/ci.yml
-├── LuminaLearn-migration/
+├── luminalearn-app/
 │   ├── apps/
 │   │   ├── backend/       # Express API
 │   │   └── frontend/      # React + Vite app
@@ -49,13 +49,13 @@ flowchart LR
 Use Node.js 24 and npm. In PowerShell:
 
 ```powershell
-cd LuminaLearn-migration
+cd luminalearn-app
 Copy-Item apps/frontend/.env.example apps/frontend/.env
 Copy-Item apps/backend/.env.example apps/backend/.env
 npm ci
 ```
 
-Fill in the local Supabase URL and public publishable key in both `.env` files. Keep the API URL and frontend origin at their local defaults. Then run the services in separate terminals from `LuminaLearn-migration`:
+Fill in the local Supabase URL and public publishable key in both `.env` files. Keep the API URL and frontend origin at their local defaults. Then run the services in separate terminals from `luminalearn-app`:
 
 ```powershell
 npm run dev:backend
@@ -78,7 +78,7 @@ GitHub Actions runs both checks for pushes and pull requests to `main`. The work
 
 ## Deploy
 
-Deploy the frontend to Vercel and the API to Render. Both services need the same Supabase project configuration. The detailed build commands, environment variable names, Google OAuth callback setup, and Supabase redirect URL steps are in the [migration deployment guide](LuminaLearn-migration/README.md#deployment).
+Deploy the frontend to Vercel and the API to Render. Both services need the same Supabase project configuration. The detailed build commands, environment variable names, Google OAuth callback setup, and Supabase redirect URL steps are in the [deployment guide](luminalearn-app/README.md#deployment).
 
 ## Security
 
@@ -89,4 +89,4 @@ Deploy the frontend to Vercel and the API to Render. Both services need the same
 
 ## Project guide
 
-See [`LuminaLearn-migration/README.md`](LuminaLearn-migration/README.md) for the complete local setup, deployment, authentication, and database migration instructions.
+See [`luminalearn-app/README.md`](luminalearn-app/README.md) for the complete local setup, deployment, authentication, and database migration instructions.

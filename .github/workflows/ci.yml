@@ -28,16 +28,16 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: LuminaLearn-migration/package-lock.json
+          cache-dependency-path: luminalearn-app/package-lock.json
 
       - name: Install workspace dependencies
-        working-directory: LuminaLearn-migration
+        working-directory: luminalearn-app
         run: npm ci
 
       - name: Type-check backend and frontend
-        working-directory: LuminaLearn-migration
+        working-directory: luminalearn-app
         run: npm run typecheck
 
       - name: Build backend and frontend
-        working-directory: LuminaLearn-migration
+        working-directory: luminalearn-app
         run: npm run build
