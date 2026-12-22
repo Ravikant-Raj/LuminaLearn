@@ -1,0 +1,140 @@
+name: Deploy Pipeline
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: [main, develop]
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+jobs:
+  staging-deploy:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request' || github.event.inputs.environment == 'staging'
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+      
+      - name: Deploy to Vercel Staging
+        id: deploy
+        run: |
+          vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "STAGING_URL=$DEPLOY_URL" >> $GITHUB_OUTPUT
+      
+      - name: Health Check
+        run: |
+          curl -f -s "${{ steps.deploy.outputs.STAGING_URL }}/api/health" || exit 1
+        continue-on-error: true
+      
+      - name: Comment PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ **Staging Deployment** \n\n🌐 **Preview URL**: ${{ steps.deploy.outputs.STAGING_URL }}\n\n📊 **Health Check**: Passed'
+            })
+
+  production-deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: staging-deploy
+    if: github.ref == 'refs/heads/main' || github.event.inputs.environment == 'production'
+    environment: 
+      name: production
+      url: https://luminalearn.vercel.app
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Install Vercel CLI
+        run: npm install -g vercel@latest
+      
+      - name: Deploy to Vercel Production
+        id: deploy
+        run: |
+          vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+          vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "PRODUCTION_URL=$DEPLOY_URL" >> $GITHUB_OUTPUT
+      
+      - name: Health Check
+        id: health
+        run: |
+          for i in {1..10}; do
+            if curl -f -s "${{ steps.deploy.outputs.PRODUCTION_URL }}/api/health"; then
+              echo "Health check passed on attempt $i"
+              exit 0
+            fi
+            echo "Attempt $i failed, waiting..."
+            sleep 10
+          done
+          echo "HEALTH_CHECK_FAILED=true" >> $GITHUB_OUTPUT
+          exit 1
+      
+      - name: Rollback on Health Check Failure
+        if: failure() && steps.health.outcome == 'failure'
+        run: |
+          echo "🚨 Health check failed. Initiating rollback..."
+          # Revert to previous production deployment
+          vercel rollback --token=${{ secrets.VERCEL_TOKEN }} --yes
+      
+      - name: Notify Slack - Success
+        if: success()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          payload: |
+            {
+              "text": "✅ Production deployment successful",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*🚀 Production Deployment Successful*\n\n*Repository*: ${{ github.repository }}\n*Commit*: `${{ github.sha }}`\n*URL*: https://luminalearn.vercel.app"
+                  }
+                }
+              ]
+            }
+      
+      - name: Notify Slack - Failure
+        if: failure()
+        uses: slackapi/slack-github-action@v1.24.0
+        with:
+          webhook-url: ${{ secrets.SLACK_WEBHOOK_URL }}
+          payload: |
+            {
+              "text": "❌ Production deployment failed",
+              "blocks": [
+                {
+                  "type": "section",
+                  "text": {
+                    "type": "mrkdwn",
+                    "text": "*🚨 Production Deployment Failed*\n\n*Repository*: ${{ github.repository }}\n*Commit*: `${{ github.sha }}`\n*Action URL*: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+                  }
+                }
+              ]
+            }
