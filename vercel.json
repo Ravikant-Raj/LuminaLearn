@@ -1,38 +1,10 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm run build",
   "devCommand": "npm run dev",
   "installCommand": "npm ci",
   "framework": "nextjs",
-  "nodeVersion": "20.x",
   "regions": ["iad1"],
-  "functions": {
-    "api/**/*.ts": {
-      "maxDuration": 30,
-      "memory": 1024
-    }
-  },
-  "env": [
-    "NEXT_PUBLIC_SUPABASE_URL",
-    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
-    "NEXT_PUBLIC_SITE_URL",
-    "NEXT_PUBLIC_SENTRY_DSN",
-    "NEXT_PUBLIC_DATADOG_APPLICATION_ID",
-    "NEXT_PUBLIC_DATADOG_CLIENT_TOKEN",
-    "SUPABASE_SERVICE_ROLE_KEY",
-    "SENTRY_AUTH_TOKEN",
-    "DATADOG_API_KEY",
-    "DATADOG_APP_KEY",
-    "JWT_SECRET",
-    "RATE_LIMIT_REQUESTS_PER_MINUTE",
-    "RATE_LIMIT_WINDOW_MS"
-  ],
-  "envProtected": [
-    "SUPABASE_SERVICE_ROLE_KEY",
-    "SENTRY_AUTH_TOKEN",
-    "DATADOG_API_KEY",
-    "DATADOG_APP_KEY",
-    "JWT_SECRET"
-  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -87,31 +59,10 @@
       ]
     }
   ],
-  "redirects": [
-    {
-      "source": "/old-path/:path*",
-      "destination": "/new-path/:path*",
-      "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/:path*",
-      "destination": "/api/:path*"
-    }
-  ],
   "crons": [
     {
       "path": "/api/cron/backup",
       "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/cleanup",
-      "schedule": "0 3 * * 0"
-    },
-    {
-      "path": "/api/cron/health-check",
-      "schedule": "*/15 * * * *"
     }
   ]
 }
