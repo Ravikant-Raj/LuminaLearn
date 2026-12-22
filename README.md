@@ -1,30 +1,30 @@
 # LuminaLearn
 
-> A calm workspace for learning, writing notes, and turning ideas into diagrams.
+> A learning workspace for topics, notes, drawings, and study assistance.
 
 [![CI](https://github.com/Ravikant-Raj/LuminaLearn/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Ravikant-Raj/LuminaLearn/actions/workflows/ci.yml)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-339933?logo=node.js&logoColor=white)
-![React](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-646CFF?logo=vite&logoColor=white)
+![React and Vite](https://img.shields.io/badge/Frontend-React%20%2B%20Vite-646CFF?logo=vite&logoColor=white)
 
-LuminaLearn brings a learner's topics, notes, drawings, and study assistance into one workspace. This repository contains the React and Node.js migration project, with Supabase providing authentication and data services.
+LuminaLearn brings learning topics, notes, diagrams, saved resources, and an AI study assistant into one workspace. The frontend is built with React and Vite. A separate Express API handles application data, and Supabase provides authentication and data services.
 
-## What you can do
+## Features
 
 - Organize subjects, topics, and learning progress.
-- Write and format notes with a rich text editor and autosave.
-- Create Excalidraw diagrams and link them to notes.
-- Save learning resources and favorite useful content.
+- Write rich notes with autosave and link diagrams to notes.
+- Create editable Excalidraw diagrams.
+- Save resources, search workspace content, and favorite useful items.
 - Sign in with email or Google through Supabase Auth.
-- Use the study assistant with a clear third-party service disclosure.
+- Ask the study assistant questions with a clear third-party service notice.
 
-## How it fits together
+## Architecture
 
 ```mermaid
 flowchart LR
-    Learner --> Web[React + Vite frontend<br/>Vercel]
-    Web -->|Bearer token| API[Express API<br/>Render]
+    Learner --> Web[React and Vite frontend on Vercel]
+    Web -->|Bearer token| API[Express API on Render]
     Web --> Auth[Supabase Auth]
-    Web --> Data[Supabase data and storage]
+    Web --> Data[Supabase database and storage]
     API --> Auth
     API --> Data
 ```
@@ -33,41 +33,42 @@ flowchart LR
 
 ```text
 .
-├── .github/workflows/ci.yml
-├── luminalearn-app/
-│   ├── apps/
-│   │   ├── backend/       # Express API
-│   │   └── frontend/      # React + Vite app
-│   ├── supabase/          # Database migrations
-│   ├── package.json       # npm workspaces and common commands
-│   └── README.md          # Setup and deployment guide
-└── README.md
+|-- .github/workflows/ci.yml
+|-- apps/
+|   |-- backend/       Express API
+|   `-- frontend/      React and Vite app
+|-- supabase/
+|   `-- migrations/    Ordered database migrations
+|-- .env.example
+|-- package.json
+|-- package-lock.json
+|-- DEPLOYMENT.md
+`-- README.md
 ```
 
-## Run it locally
+## Run locally
 
-Use Node.js 24 and npm. In PowerShell:
+Use Node.js 24 and npm. From the repository root, create local environment files from the placeholder templates:
 
 ```powershell
-cd luminalearn-app
 Copy-Item apps/frontend/.env.example apps/frontend/.env
 Copy-Item apps/backend/.env.example apps/backend/.env
 npm ci
 ```
 
-Fill in the local Supabase URL and public publishable key in both `.env` files. Keep the API URL and frontend origin at their local defaults. Then run the services in separate terminals from `luminalearn-app`:
+Set the same Supabase project URL and public publishable key in both files. Keep the API URL and frontend origin at their local defaults. Start the services in separate terminals from the repository root:
 
-```powershell
+```bash
 npm run dev:backend
 ```
 
-```powershell
+```bash
 npm run dev:frontend
 ```
 
-The app runs at `http://localhost:5173`; the API health endpoint is `http://localhost:4000/api/health`.
+Open `http://localhost:5173`. The API health endpoint is `http://localhost:4000/api/health`.
 
-## Checks
+## Verify
 
 ```bash
 npm run typecheck
@@ -78,15 +79,11 @@ GitHub Actions runs both checks for pushes and pull requests to `main`. The work
 
 ## Deploy
 
-Deploy the frontend to Vercel and the API to Render. Both services need the same Supabase project configuration. The detailed build commands, environment variable names, Google OAuth callback setup, and Supabase redirect URL steps are in the [deployment guide](luminalearn-app/README.md#deployment).
+Deploy the frontend to Vercel and the API to Render. The [deployment guide](DEPLOYMENT.md) covers build settings, environment variable names, Google OAuth, Supabase redirects, and database migrations.
 
 ## Security
 
-- Keep real `.env` files and secrets out of Git. The `.env.example` files use placeholders.
-- Values prefixed with `VITE_` are included in the browser build. Only the public Supabase publishable/anon key belongs there.
-- Never put a Supabase service-role key, database password, Google client secret, or GitHub token in the frontend, source control, or GitHub Actions logs.
-- Store production values in the Vercel and Render environment settings. CI does not need those deployment credentials.
-
-## Project guide
-
-See [`luminalearn-app/README.md`](luminalearn-app/README.md) for the complete local setup, deployment, authentication, and database migration instructions.
+- Real `.env` files are ignored by Git; checked-in `.env.example` files contain placeholders.
+- `VITE_*` values are embedded in the browser build. Use only the public Supabase publishable/anon key there.
+- Never commit a Supabase service-role key, database password, Google client secret, or GitHub token.
+- Store production environment values in Vercel and Render settings. CI does not need deployment credentials.
