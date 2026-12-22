@@ -1,68 +1,130 @@
 # LuminaLearn migration
 
-This is the separate React + Node.js migration workspace. The original Next.js app remains in the parent directory and is not changed by the migration.
+The React + Vite frontend and Node.js/Express API for LuminaLearn. This directory is an npm workspace with separate frontend and backend applications.
 
-## Migrated slices: authentication, app shell, dashboard, My Learning, Notes, Drawings, Resources, Favorites, Global Search, AI, and Settings
+## Project structure
 
-The Vite React frontend contains email sign-in, signup, Google OAuth, password recovery, Supabase session handling, protected routes, shared navigation, dashboard summary, My Learning subject/topic workspaces, a searchable Notes list, and a rich Tiptap note editor with queued autosave. Drawings now has an Excalidraw canvas, note and topic linking, favorites, and serialized scene autosave. The Node.js Express API is separate, uses bearer-token auth, and keeps each feature in route, service, and repository layers. Resources support links and file uploads, favorites span all migrated content types, global search covers the workspace, Settings persist profile/theme preferences and update passwords through Supabase Auth, and the Puter AI page supports topic explanations and workspace summaries with an explicit third-party disclosure.
+```text
+LuminaLearn-migration/
+├── apps/
+│   ├── frontend/          # React, Vite, Supabase client, Tiptap, Excalidraw
+│   └── backend/           # Express API, auth middleware, feature modules
+├── supabase/migrations/   # Ordered database schema migrations
+├── package.json           # Workspace scripts and Node.js version
+└── package-lock.json
+```
+
+## Features
+
+- Supabase email and Google authentication, password recovery, and protected routes.
+- Learning dashboard with subjects, topics, and progress.
+- Rich notes with formatting, queued autosave, and linked drawings.
+- Excalidraw canvases with note and topic links.
+- Learning resources, favorites, workspace search, and profile settings.
+- Study assistant with an explicit Puter third-party service notice.
+
+## Requirements
+
+- Node.js 24.x
+- npm
+- A Supabase project with the migrations in `supabase/migrations` applied
 
 ## Local setup
 
-Use Node.js 24.x and npm for local development, CI, and production builds.
+From this directory, create local environment files from the safe templates:
 
-1. Copy `apps/frontend/.env.example` to `apps/frontend/.env` and set the Supabase project URL, publishable key, and `VITE_API_URL=http://localhost:4000`.
-2. Copy `apps/backend/.env.example` to `apps/backend/.env`, set the same Supabase URL and publishable key, and use `FRONTEND_ORIGIN=http://localhost:5173`.
-3. Run `npm ci` at this repo root.
-4. Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals.
+```powershell
+Copy-Item apps/frontend/.env.example apps/frontend/.env
+Copy-Item apps/backend/.env.example apps/backend/.env
+npm ci
+```
 
-## Continuous integration and credentials
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in the frontend file. Set `SUPABASE_URL` and `SUPABASE_ANON_KEY` to the same project and key in the backend file. Keep these local files untracked.
 
-GitHub Actions runs the backend and frontend TypeScript checks and production builds on pushes and pull requests to `main`. CI needs no deployment credentials and does not deploy either service. Vercel and Render can deploy from the repository using their own project integrations.
+Start the API and frontend in separate terminals:
 
-Keep real `.env` files, provider secrets, database passwords, and service-role keys out of Git. The checked-in `.env.example` files contain placeholders only. If a credential is ever committed, revoke or rotate it; deleting it in a later commit does not remove it from Git history.
+```bash
+npm run dev:backend
+npm run dev:frontend
+```
 
-Frontend: `http://localhost:5173`  
-Backend health: `http://localhost:4000/api/health`
+- Frontend: `http://localhost:5173`
+- API health: `http://localhost:4000/api/health`
 
-The browser receives only Supabase's public publishable key. Never put a Supabase service-role key, database password, Google client secret, or other server secret in a `VITE_*` variable or frontend environment file.
+## Common commands
 
-## Production deployment
+| Command | Purpose |
+| --- | --- |
+| `npm run dev:frontend` | Start the Vite development server |
+| `npm run dev:backend` | Start the Express API in watch mode |
+| `npm run typecheck` | Type-check both workspaces |
+| `npm run build` | Build the API and frontend |
+| `npm run start --workspace @luminalearn/backend` | Start the compiled API |
 
-This repo contains a static React frontend and a separate Node.js API. Deploy them as two services on your hosting provider. The frontend host must serve `apps/frontend/dist` and rewrite unknown paths to `/index.html` for React Router. The backend host must build the workspace and run `npm run start --workspace @luminalearn/backend` from this repo root.
+## Deployment
 
-### Frontend build environment
+Deploy the two applications independently from this repository. The repository root in the hosting settings is this `LuminaLearn-migration` directory.
 
-Set these variables in the frontend host **at build time**, then run `npm ci` and `npm run build --workspace @luminalearn/frontend`:
+### Vercel frontend
+
+Set the Vercel project root to `LuminaLearn-migration` and configure:
+
+| Setting | Value |
+| --- | --- |
+| Framework preset | Other (manual settings) |
+| Install command | `npm ci` |
+| Build command | `npm run build --workspace @luminalearn/frontend` |
+| Output directory | `apps/frontend/dist` |
+
+Set these production build variables in Vercel:
 
 | Variable | Value |
 | --- | --- |
-| `VITE_SUPABASE_URL` | The Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | The Supabase publishable key; this value is public in the browser bundle |
-| `VITE_API_URL` | The public HTTPS origin of the deployed Node API, without a trailing slash |
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase public publishable/anon key |
+| `VITE_API_URL` | Render API origin, such as `https://your-api.onrender.com`, without a trailing slash |
 
-Vite embeds these values into the built files. Changing them only at runtime after the static bundle is built will not update the frontend.
+Vite embeds `VITE_*` values into the frontend bundle. They must be set before building. Add a Vercel SPA rewrite to serve `/index.html` for React Router routes if direct route reloads return 404.
 
-### Backend environment
+### Render API
 
-Set these on the Node service. Build from the repo root with `npm ci` and `npm run build`.
+Create a Node.js Web Service and set its root to `LuminaLearn-migration`:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `npm ci && npm run build --workspace @luminalearn/backend` |
+| Start command | `npm run start --workspace @luminalearn/backend` |
+| Health check path | `/api/health` |
+
+Set these variables in Render:
 
 | Variable | Value |
 | --- | --- |
-| `PORT` | The port supplied by the hosting provider (the API defaults to `4000`) |
-| `FRONTEND_ORIGIN` | The exact HTTPS origin of the deployed frontend, with no path or trailing slash |
-| `SUPABASE_URL` | The same Supabase project URL used by the frontend |
-| `SUPABASE_ANON_KEY` | The same Supabase publishable key used by the frontend |
-| `API_MAX_IN_FLIGHT` | Optional request concurrency ceiling; defaults to `80` |
+| `FRONTEND_ORIGIN` | Exact Vercel production origin, with no path or trailing slash |
+| `SUPABASE_URL` | Same Supabase project URL as the frontend |
+| `SUPABASE_ANON_KEY` | Same public publishable/anon key as the frontend |
+| `API_MAX_IN_FLIGHT` | Optional; defaults to `80` |
 
-Use HTTPS for both services. Keep `.env` files untracked and set production values through the hosting provider's environment settings. The API health check is `GET /api/health`.
+Render provides `PORT`. The API currently allows the single exact origin in `FRONTEND_ORIGIN`; Vercel preview domains are not allowed unless the backend CORS allowlist is expanded.
 
-### Supabase and Google Auth configuration
+## Google authentication
 
-1. Apply `supabase/migrations/001_initial_schema.sql`, `002_collaboration_schema.sql`, and `003_note_drawings.sql` to the production project in numeric order. `supabase db push --remote` applies the checked-in migrations to the linked project.
-2. In Supabase **Authentication → URL Configuration**, set the Site URL to the production frontend origin and allow the production `/auth/callback` and `/reset-password` URLs.
-3. In Google Cloud, add the production frontend origin to the OAuth web client's authorized JavaScript origins. Keep the Supabase Auth callback URI registered as the Google authorized redirect URI. Enable/publish Google sign-in for the intended audience and complete branding verification as required by Google.
-4. Sign in on the deployed site and verify dashboard, notes, drawing links, file uploads, and sign-out against the production database before inviting users.
+1. In Supabase, enable Google under **Authentication → Sign In / Providers** and copy the callback URL shown there.
+2. Create a **Web application** OAuth client in [Google Auth Platform](https://console.cloud.google.com/auth/overview). Add the Vercel production origin as an authorized JavaScript origin.
+3. Add the callback URL copied from Supabase as an authorized redirect URI in Google. It is the Supabase Auth callback, not the app's `/auth/callback` route.
+4. Paste the Google client ID and client secret into Supabase's Google provider settings. Never put the Google client secret in Vercel, a `VITE_*` variable, or GitHub Actions.
+5. In Supabase **Authentication → URL Configuration**, set Site URL to the Vercel production origin and allow these app redirect paths:
+   - `https://your-app.vercel.app/auth/callback`
+   - `https://your-app.vercel.app/reset-password`
 
-## Drawing note links
+Use your actual Vercel domain in Supabase settings. Add local callback and reset URLs only for local development. See Supabase's [Google sign-in guide](https://supabase.com/docs/guides/auth/social-login/auth-google) and [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
-The `003_note_drawings.sql` migration adds note linking to drawings. The frontend detects whether the production schema includes this column and shows a setup notice if it does not.
+## Database migrations
+
+Apply the SQL files in `supabase/migrations` in numeric order. Check that the production database has the latest migration before relying on note-linked drawings. Do not run migrations from a browser or expose a database password in frontend settings.
+
+## CI and credential safety
+
+The repository's GitHub Actions workflow runs `npm run typecheck` and `npm run build` on pushes and pull requests to `main`. It does not deploy and requires no application secrets.
+
+Keep real `.env` files, provider secrets, database passwords, and service-role keys out of Git. The `.env.example` files are templates with placeholders. If a credential is ever committed, revoke or rotate it; deleting it in a later commit does not remove it from Git history.
