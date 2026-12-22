@@ -15,6 +15,12 @@ Use Node.js 24.x and npm for local development, CI, and production builds.
 3. Run `npm ci` at this repo root.
 4. Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals.
 
+## Continuous integration and credentials
+
+GitHub Actions runs the backend and frontend TypeScript checks and production builds on pushes and pull requests to `main`. CI needs no deployment credentials and does not deploy either service. Vercel and Render can deploy from the repository using their own project integrations.
+
+Keep real `.env` files, provider secrets, database passwords, and service-role keys out of Git. The checked-in `.env.example` files contain placeholders only. If a credential is ever committed, revoke or rotate it; deleting it in a later commit does not remove it from Git history.
+
 Frontend: `http://localhost:5173`  
 Backend health: `http://localhost:4000/api/health`
 
